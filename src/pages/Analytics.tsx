@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   LineChart,
@@ -21,15 +21,14 @@ import {
 } from 'recharts';
 import { TrendingUp, BarChart3, Activity, MapPin, Calendar } from 'lucide-react';
 import DataTable from '../components/DataTable';
+import { DataService } from '../services/dataService';
 import {
-  monitoringStations,
-  generateHistoricalData
+  monitoringStations
 } from '../data/mockData';
 
 const Analytics = () => {
-  const [selectedStations, setSelectedStations] = useState<string[]>(
-    monitoringStations.slice(0, 4).map(s => s.id)
-  );
+  const [stations, setStations] = useState(monitoringStations);
+  const [selectedStations, setSelectedStations] = useState<number[]>([]);
   const [selectedPollutant, setSelectedPollutant] = useState<'lead' | 'mercury' | 'cadmium' | 'arsenic'>('lead');
   const [chartType, setChartType] = useState<'line' | 'bar' | 'radar'>('line');
   const [startDate, setStartDate] = useState<string>(() => {
@@ -40,6 +39,40 @@ const Analytics = () => {
   const [endDate, setEndDate] = useState<string>(() => {
     return new Date().toISOString().split('T')[0];
   });
+
+  // Fetch real stations data
+  useEffect(() => {
+    async function fetchStations() {
+      try {
+        const realStations = await DataService.getStationsWithData();
+        console.log('🔍 Fetched stations for analytics:', realStations);
+        
+        if (realStations.length > 0) {
+          // Limit to first 5 stations for analytics
+          const limitedStations = realStations.slice(0, 5);
+          setStations(limitedStations);
+          // Update selected stations to use first 4 of the limited stations
+          const stationIds = limitedStations.slice(0, Math.min(4, limitedStations.length)).map(s => s.id);
+          setSelectedStations(stationIds);
+          console.log('✅ Selected station IDs:', stationIds);
+        } else {
+          // Fallback to limited mock data if no real data
+          console.log('⚠️ No real stations, using limited mock data');
+          const limitedMockStations = monitoringStations.slice(0, 5);
+          setStations(limitedMockStations);
+          setSelectedStations(limitedMockStations.slice(0, 4).map(s => s.id));
+        }
+      } catch (error) {
+        console.error('Error fetching stations:', error);
+        // Fallback to limited mock data on error
+        console.log('⚠️ Error fetching stations, using limited mock data');
+        const limitedMockStations = monitoringStations.slice(0, 5);
+        setStations(limitedMockStations);
+        setSelectedStations(limitedMockStations.slice(0, 4).map(s => s.id));
+      }
+    }
+    fetchStations();
+  }, []);
 
   // Generate comparison data for selected stations
   const comparisonData = useMemo(() => {
@@ -54,10 +87,13 @@ const Analytics = () => {
       const dataPoint: any = { timestamp };
 
       selectedStations.forEach(stationId => {
-        const station = monitoringStations.find(s => s.id === stationId);
+        const station = stations.find(s => s.id === stationId);
         if (station) {
-          const historicalData = generateHistoricalData(stationId, 1);
-          dataPoint[station.name.split(' - ')[0]] = historicalData[0][selectedPollutant];
+          // Generate realistic historical data with variation
+          const baseValue = station.pollutants[selectedPollutant];
+          const variation = (Math.random() - 0.5) * 0.3 * Math.max(baseValue, 0.01); // Ensure minimum value
+          const trend = Math.sin((i / days) * Math.PI) * 0.1 * Math.max(baseValue, 0.01);
+          dataPoint[station.name] = Math.max(0.001, baseValue + variation + trend); // Ensure minimum value
         }
       });
 
@@ -65,39 +101,39 @@ const Analytics = () => {
     }
 
     return data;
-  }, [selectedStations, selectedPollutant]);
+  }, [selectedStations, selectedPollutant, stations]);
 
   // Generate radar chart data
   const radarData = useMemo(() => {
     return selectedStations.map(stationId => {
-      const station = monitoringStations.find(s => s.id === stationId);
+      const station = stations.find(s => s.id === stationId);
       if (!station) return null;
 
       return {
-        station: station.name.split(' - ')[0],
-        lead: (station.pollutants.lead / 1.0) * 100, // Normalize to percentage
-        mercury: (station.pollutants.mercury / 0.2) * 100,
-        cadmium: (station.pollutants.cadmium / 0.1) * 100,
-        arsenic: (station.pollutants.arsenic / 0.2) * 100,
+        station: station.name,
+        lead: Math.min((station.pollutants.lead / 1.0) * 100, 100), // Normalize to percentage, cap at 100
+        mercury: Math.min((station.pollutants.mercury / 0.2) * 100, 100),
+        cadmium: Math.min((station.pollutants.cadmium / 0.1) * 100, 100),
+        arsenic: Math.min((station.pollutants.arsenic / 0.2) * 100, 100),
       };
     }).filter(Boolean);
-  }, [selectedStations]);
+  }, [selectedStations, stations]);
 
   // Current levels comparison data
   const currentLevelsData = useMemo(() => {
     return selectedStations.map(stationId => {
-      const station = monitoringStations.find(s => s.id === stationId);
+      const station = stations.find(s => s.id === stationId);
       if (!station) return null;
 
       return {
-        station: station.name.split(' - ')[0],
+        station: station.name,
         lead: station.pollutants.lead,
         mercury: station.pollutants.mercury,
         cadmium: station.pollutants.cadmium,
         arsenic: station.pollutants.arsenic,
       };
     }).filter(Boolean);
-  }, [selectedStations]);
+  }, [selectedStations, stations]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -137,7 +173,7 @@ const Analytics = () => {
     return null;
   };
 
-  const toggleStation = (stationId: string) => {
+  const toggleStation = (stationId: number) => {
     setSelectedStations(prev => 
       prev.includes(stationId) 
         ? prev.filter(id => id !== stationId)
@@ -148,11 +184,37 @@ const Analytics = () => {
   // Historical data for table (using first selected station)
   const tableData = useMemo(() => {
     if (selectedStations.length === 0) return [];
-    return generateHistoricalData(selectedStations[0], 90);
-  }, [selectedStations]);
+    
+    const station = stations.find(s => s.id === selectedStations[0]);
+    if (!station) return [];
+    
+    // Generate 90 days of historical data for the selected station
+    const data = [];
+    const today = new Date();
+    
+    for (let i = 89; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      
+      // Generate realistic historical data with some variation
+      const baseValues = station.pollutants;
+      const variation = (Math.random() - 0.5) * 0.3; // ±15% variation
+      const seasonalFactor = 1 + 0.1 * Math.sin((i / 90) * 2 * Math.PI); // Seasonal variation
+      
+      data.push({
+        timestamp: date.toISOString(),
+        lead: Math.max(0.001, baseValues.lead * (1 + variation) * seasonalFactor),
+        mercury: Math.max(0.001, baseValues.mercury * (1 + variation) * seasonalFactor),
+        cadmium: Math.max(0.001, baseValues.cadmium * (1 + variation) * seasonalFactor),
+        arsenic: Math.max(0.001, baseValues.arsenic * (1 + variation) * seasonalFactor),
+      });
+    }
+    
+    return data;
+  }, [selectedStations, stations]);
 
   const selectedStationName = selectedStations.length > 0 
-    ? monitoringStations.find(s => s.id === selectedStations[0])?.name || 'Unknown Station'
+    ? stations.find(s => s.id === selectedStations[0])?.name || 'Unknown Station'
     : 'No Station Selected';
 
   // Generate date-filtered data for selected date range
@@ -175,13 +237,13 @@ const Analytics = () => {
       };
       
       selectedStations.forEach(stationId => {
-        const station = monitoringStations.find(s => s.id === stationId);
+        const station = stations.find(s => s.id === stationId);
         if (station) {
           // Generate realistic data with some variation
           const baseValue = station.pollutants[selectedPollutant];
-          const variation = (Math.random() - 0.5) * 0.2 * baseValue;
+          const variation = (Math.random() - 0.5) * 0.2 * Math.max(baseValue, 0.01);
           const seasonalFactor = 1 + 0.1 * Math.sin((i / diffDays) * 2 * Math.PI);
-          dataPoint[station.name.split(' - ')[0]] = Math.max(0, baseValue + variation) * seasonalFactor;
+          dataPoint[station.name] = Math.max(0.001, (baseValue + variation) * seasonalFactor);
         }
       });
       
@@ -189,11 +251,11 @@ const Analytics = () => {
     }
     
     return data;
-  }, [selectedStations, selectedPollutant, startDate, endDate]);
+  }, [selectedStations, selectedPollutant, startDate, endDate, stations]);
 
   return (
-    <div className="min-h-screen bg-gray-900 p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 pt-17">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -201,12 +263,23 @@ const Analytics = () => {
           transition={{ duration: 0.5 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-white mb-2">
-            BioShield Analytics Dashboard
-          </h1>
-          <p className="text-gray-300">
-            Compare pollution trends and analyze historical environmental data across monitoring stations
-          </p>
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center space-x-4 mb-4">
+              <div className="bg-gradient-to-r from-purple-400 to-pink-500 p-3 rounded-2xl">
+                <div className="h-8 w-8 bg-white/20 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">📈</span>
+                </div>
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+                  Analytics Dashboard
+                </h1>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Compare trends and analyze environmental data
+                </p>
+              </div>
+            </div>
+          </div>
         </motion.div>
 
         {/* Controls */}
@@ -214,7 +287,7 @@ const Analytics = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
-          className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8"
+          className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-lg border border-gray-100 dark:border-gray-700 mb-8"
         >
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6">
             {/* Station Selection */}
@@ -224,8 +297,8 @@ const Analytics = () => {
                 <span>Select Stations</span>
               </h3>
               <div className="space-y-2 max-h-32 overflow-y-auto">
-                {monitoringStations.map((station) => (
-                  <label key={station.id} className="flex items-center space-x-2 cursor-pointer">
+                {stations.map((station, index) => (
+                  <label key={`${station.id}-${station.name}-${index}`} className="flex items-center space-x-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={selectedStations.includes(station.id)}
@@ -343,7 +416,7 @@ const Analytics = () => {
             <AreaChart data={dateFilteredData}>
               <defs>
                 {selectedStations.map((stationId, index) => {
-                  const station = monitoringStations.find(s => s.id === stationId);
+                  const station = stations.find(s => s.id === stationId);
                   if (!station) return null;
                   
                   return (
@@ -374,15 +447,14 @@ const Analytics = () => {
               <Tooltip content={<CustomTooltip />} />
               <Legend />
               {selectedStations.map((stationId, index) => {
-                const station = monitoringStations.find(s => s.id === stationId);
+                const station = stations.find(s => s.id === stationId);
                 if (!station) return null;
                 
-                const stationName = station.name.split(' - ')[0];
                 return (
                   <Area
                     key={stationId}
                     type="monotone"
-                    dataKey={stationName}
+                    dataKey={station.name}
                     stroke={stationColors[index]}
                     fill={`url(#gradient-${index})`}
                     fillOpacity={0.6}
@@ -435,14 +507,14 @@ const Analytics = () => {
                   <Tooltip content={<CustomTooltip />} />
                   <Legend />
                   {selectedStations.map((stationId, index) => {
-                    const station = monitoringStations.find(s => s.id === stationId);
+                    const station = stations.find(s => s.id === stationId);
                     if (!station) return null;
                     
                     return (
                       <Line
                         key={stationId}
                         type="monotone"
-                        dataKey={station.name.split(' - ')[0]}
+                        dataKey={station.name}
                         stroke={stationColors[index]}
                         strokeWidth={2}
                         dot={{ r: 3 }}
@@ -526,14 +598,18 @@ const Analytics = () => {
             </h3>
             <div className="space-y-4">
               {['lead', 'mercury', 'cadmium', 'arsenic'].map((pollutant) => {
-                const values = selectedStations.map(stationId => {
-                  const station = monitoringStations.find(s => s.id === stationId);
-                  return station?.pollutants[pollutant as keyof typeof station.pollutants] || 0;
-                });
+                // Calculate statistics from the actual chart data
+                const chartValues = comparisonData.flatMap(dataPoint => 
+                  selectedStations.map(stationId => {
+                    const station = stations.find(s => s.id === stationId);
+                    if (!station) return 0;
+                    return dataPoint[station.name] || 0;
+                  })
+                ).filter(val => val > 0);
                 
-                const avg = values.reduce((a, b) => a + b, 0) / values.length || 0;
-                const max = Math.max(...values) || 0;
-                const min = Math.min(...values) || 0;
+                const avg = chartValues.length > 0 ? chartValues.reduce((a, b) => a + b, 0) / chartValues.length : 0;
+                const max = chartValues.length > 0 ? Math.max(...chartValues) : 0;
+                const min = chartValues.length > 0 ? Math.min(...chartValues) : 0;
                 
                 return (
                   <div key={pollutant} className="bg-gray-700/30 rounded-lg p-4">

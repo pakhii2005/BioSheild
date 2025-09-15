@@ -57,10 +57,10 @@ const MonitoringMap = ({ stations, height = 400 }: MonitoringMapProps) => {
 
   const getStatusBg = (status: string) => {
     switch (status) {
-      case 'safe': return 'bg-green-500/20 border-green-500/50';
-      case 'caution': return 'bg-yellow-500/20 border-yellow-500/50';
-      case 'danger': return 'bg-red-500/20 border-red-500/50';
-      default: return 'bg-gray-500/20 border-gray-500/50';
+      case 'safe': return 'bg-green-900/80 border-green-500 backdrop-blur-sm';
+      case 'caution': return 'bg-yellow-900/80 border-yellow-500 backdrop-blur-sm';
+      case 'danger': return 'bg-red-900/80 border-red-500 backdrop-blur-sm';
+      default: return 'bg-gray-900/80 border-gray-500 backdrop-blur-sm';
     }
   };
 
@@ -117,51 +117,51 @@ const MonitoringMap = ({ stations, height = 400 }: MonitoringMapProps) => {
               icon={createCustomIcon(station.status)}
             >
               <Popup className="custom-popup">
-                <div className={`p-3 rounded-lg border-2 ${getStatusBg(station.status)} min-w-64`}>
+                <div className={`p-4 rounded-lg border-2 ${getStatusBg(station.status)} min-w-64 shadow-2xl`}>
                   <div className="mb-3">
-                    <h4 className="font-bold text-white text-lg mb-1">
+                    <h4 className="font-bold text-white text-lg mb-1 drop-shadow-sm">
                       {station.name}
                     </h4>
-                    <p className="text-gray-300 text-sm">
+                    <p className="text-gray-100 text-sm">
                       {station.city}, {station.state}
                     </p>
-                    <span className={`inline-block mt-2 px-2 py-1 rounded-full text-xs font-medium uppercase ${getStatusColor(station.status)}`}>
+                    <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-bold uppercase bg-black/30 text-white border border-current`}>
                       {station.status}
                     </span>
                   </div>
                   
                   <div className="space-y-2">
-                    <h5 className="text-white font-medium text-sm mb-2">Current Levels (ppm):</h5>
+                    <h5 className="text-white font-semibold text-sm mb-2 drop-shadow-sm">Current Levels (ppm):</h5>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-gray-700/50 p-2 rounded">
-                        <span className="text-gray-400">Lead:</span>
-                        <span className="text-white font-medium ml-1">
+                      <div className="bg-black/30 border border-white/10 p-2 rounded">
+                        <span className="text-gray-200">Lead:</span>
+                        <span className="text-white font-bold ml-1">
                           {station.pollutants.lead.toFixed(2)}
                         </span>
                       </div>
-                      <div className="bg-gray-700/50 p-2 rounded">
-                        <span className="text-gray-400">Mercury:</span>
-                        <span className="text-white font-medium ml-1">
+                      <div className="bg-black/30 border border-white/10 p-2 rounded">
+                        <span className="text-gray-200">Mercury:</span>
+                        <span className="text-white font-bold ml-1">
                           {station.pollutants.mercury.toFixed(2)}
                         </span>
                       </div>
-                      <div className="bg-gray-700/50 p-2 rounded">
-                        <span className="text-gray-400">Cadmium:</span>
-                        <span className="text-white font-medium ml-1">
+                      <div className="bg-black/30 border border-white/10 p-2 rounded">
+                        <span className="text-gray-200">Cadmium:</span>
+                        <span className="text-white font-bold ml-1">
                           {station.pollutants.cadmium.toFixed(2)}
                         </span>
                       </div>
-                      <div className="bg-gray-700/50 p-2 rounded">
-                        <span className="text-gray-400">Arsenic:</span>
-                        <span className="text-white font-medium ml-1">
+                      <div className="bg-black/30 border border-white/10 p-2 rounded">
+                        <span className="text-gray-200">Arsenic:</span>
+                        <span className="text-white font-bold ml-1">
                           {station.pollutants.arsenic.toFixed(2)}
                         </span>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="mt-3 pt-3 border-t border-gray-600">
-                    <p className="text-gray-400 text-xs">
+                  <div className="mt-3 pt-3 border-t border-white/20">
+                    <p className="text-gray-200 text-xs">
                       Last updated: {station.lastUpdated.toLocaleTimeString()}
                     </p>
                   </div>

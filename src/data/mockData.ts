@@ -1,7 +1,8 @@
-// Mock data for Indian region water monitoring stations
-export interface MonitoringStation {
-  id: string;
-  name: string;
+// Database types (imported from supabaseClient)
+import { MonitoringStation as DBMStation } from '../supabaseClient';
+
+// Extended interface for UI components
+export interface MonitoringStation extends DBMStation {
   city: string;
   state: string;
   coordinates: [number, number]; // [lat, lng]
@@ -33,9 +34,10 @@ export interface Alert {
   acknowledged: boolean;
 }
 
+// Top 5 monitoring stations for consistent dashboard display
 export const monitoringStations: MonitoringStation[] = [
   {
-    id: 'station-1',
+    id: 1,
     name: 'Yamuna River - Delhi',
     city: 'Delhi',
     state: 'Delhi',
@@ -50,7 +52,7 @@ export const monitoringStations: MonitoringStation[] = [
     lastUpdated: new Date()
   },
   {
-    id: 'station-2',
+    id: 2,
     name: 'Ganges - Varanasi',
     city: 'Varanasi',
     state: 'Uttar Pradesh',
@@ -65,7 +67,7 @@ export const monitoringStations: MonitoringStation[] = [
     lastUpdated: new Date()
   },
   {
-    id: 'station-3',
+    id: 3,
     name: 'Hooghly River - Kolkata',
     city: 'Kolkata',
     state: 'West Bengal',
@@ -80,7 +82,7 @@ export const monitoringStations: MonitoringStation[] = [
     lastUpdated: new Date()
   },
   {
-    id: 'station-4',
+    id: 4,
     name: 'Godavari River - Nashik',
     city: 'Nashik',
     state: 'Maharashtra',
@@ -95,7 +97,7 @@ export const monitoringStations: MonitoringStation[] = [
     lastUpdated: new Date()
   },
   {
-    id: 'station-5',
+    id: 5,
     name: 'Kaveri River - Bangalore',
     city: 'Bangalore',
     state: 'Karnataka',
@@ -106,51 +108,6 @@ export const monitoringStations: MonitoringStation[] = [
       mercury: 0.03,
       cadmium: 0.02,
       arsenic: 0.04
-    },
-    lastUpdated: new Date()
-  },
-  {
-    id: 'station-6',
-    name: 'Narmada River - Bhopal',
-    city: 'Bhopal',
-    state: 'Madhya Pradesh',
-    coordinates: [23.2599, 77.4126],
-    status: 'caution',
-    pollutants: {
-      lead: 0.28,
-      mercury: 0.07,
-      cadmium: 0.04,
-      arsenic: 0.08
-    },
-    lastUpdated: new Date()
-  },
-  {
-    id: 'station-7',
-    name: 'Sabarmati River - Ahmedabad',
-    city: 'Ahmedabad',
-    state: 'Gujarat',
-    coordinates: [23.0225, 72.5714],
-    status: 'danger',
-    pollutants: {
-      lead: 0.92,
-      mercury: 0.14,
-      cadmium: 0.09,
-      arsenic: 0.18
-    },
-    lastUpdated: new Date()
-  },
-  {
-    id: 'station-8',
-    name: 'Krishna River - Vijayawada',
-    city: 'Vijayawada',
-    state: 'Andhra Pradesh',
-    coordinates: [16.5062, 80.6480],
-    status: 'safe',
-    pollutants: {
-      lead: 0.15,
-      mercury: 0.02,
-      cadmium: 0.01,
-      arsenic: 0.03
     },
     lastUpdated: new Date()
   }
@@ -179,8 +136,8 @@ export const generateTimeSeriesData = (): TimeSeriesData[] => {
 
 export const mockAlerts: Alert[] = [
   {
-    id: 'alert-1',
-    stationId: 'station-1',
+    id: 1,
+    stationId: '1',
     stationName: 'Yamuna River - Delhi',
     type: 'critical',
     message: 'Lead levels exceed safe limits by 70%. Immediate action required.',
@@ -188,17 +145,17 @@ export const mockAlerts: Alert[] = [
     acknowledged: false
   },
   {
-    id: 'alert-2',
-    stationId: 'station-7',
-    stationName: 'Sabarmati River - Ahmedabad',
+    id: 2,
+    stationId: '3',
+    stationName: 'Hooghly River - Kolkata',
     type: 'critical',
     message: 'Multiple heavy metals detected above threshold levels.',
     timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
     acknowledged: false
   },
   {
-    id: 'alert-3',
-    stationId: 'station-2',
+    id: 3,
+    stationId: '2',
     stationName: 'Ganges - Varanasi',
     type: 'warning',
     message: 'Mercury levels approaching caution threshold.',
@@ -206,9 +163,9 @@ export const mockAlerts: Alert[] = [
     acknowledged: true
   },
   {
-    id: 'alert-4',
-    stationId: 'station-6',
-    stationName: 'Narmada River - Bhopal',
+    id: 4,
+    stationId: '5',
+    stationName: 'Kaveri River - Bangalore',
     type: 'warning',
     message: 'Arsenic levels showing upward trend.',
     timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000), // 12 hours ago
@@ -225,8 +182,8 @@ export const generateHistoricalData = (stationId: string, days: number = 90): Ti
     const date = new Date(now);
     date.setDate(date.getDate() - i);
     
-    // Add some variation based on station
-    const baseMultiplier = stationId === 'station-1' || stationId === 'station-7' ? 2.5 : 1;
+    // Add some variation based on station (Delhi and Kolkata have higher pollution)
+    const baseMultiplier = stationId === '1' || stationId === '3' ? 2.5 : 1;
     
     data.push({
       timestamp: date.toISOString().split('T')[0],

@@ -6,6 +6,7 @@ import { Alert } from '../data/mockData';
 interface AlertsPanelProps {
   alerts: Alert[];
   onAcknowledge?: (alertId: string) => void;
+  onClearAll?: () => void;
 }
 
 interface AlertPopupProps {
@@ -108,7 +109,7 @@ const AlertPopup = ({ alert, isOpen, onClose, onAcknowledge }: AlertPopupProps) 
   );
 };
 
-const AlertsPanel = ({ alerts, onAcknowledge }: AlertsPanelProps) => {
+const AlertsPanel = ({ alerts, onAcknowledge, onClearAll }: AlertsPanelProps) => {
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
 
   const getTypeColor = (type: string) => {
@@ -144,11 +145,21 @@ const AlertsPanel = ({ alerts, onAcknowledge }: AlertsPanelProps) => {
           <h3 className="text-xl font-semibold text-white">
             Alerts Panel
           </h3>
-          <div className="flex items-center space-x-2">
-            <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-            <span className="text-sm text-gray-300">
-              {unacknowledgedAlerts.length} Active
-            </span>
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+              <span className="text-sm text-gray-300">
+                {unacknowledgedAlerts.length} Active
+              </span>
+            </div>
+            {unacknowledgedAlerts.length > 0 && onClearAll && (
+              <button
+                onClick={onClearAll}
+                className="px-3 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-md transition-colors"
+              >
+                Clear All
+              </button>
+            )}
           </div>
         </div>
 

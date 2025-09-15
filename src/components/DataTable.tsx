@@ -78,7 +78,7 @@ const DataTable = ({ data, stationName = "All Stations" }: DataTableProps) => {
     const csvContent = [
       headers.join(','),
       ...filteredData.map(row => [
-        format(new Date(row.timestamp), 'yyyy-MM-dd'),
+        `"${format(new Date(row.timestamp), 'yyyy-MM-dd')}"`, // Wrap date in quotes
         row.lead.toFixed(3),
         row.mercury.toFixed(3),
         row.cadmium.toFixed(3),
@@ -86,7 +86,9 @@ const DataTable = ({ data, stationName = "All Stations" }: DataTableProps) => {
       ].join(','))
     ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    // Add BOM for proper UTF-8 encoding in Excel
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
